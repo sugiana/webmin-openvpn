@@ -1,0 +1,10 @@
+#!/bin/sh
+PROXY_FILE="/var/log/openvpn/proxy.txt"
+if [ -f $PROXY_FILE ]; then
+    USER=$(cat $PROXY_FILE | awk -F':' '{print $1}')
+    if [ "$common_name" = "$USER" ]; then
+        /usr/local/bin/firewall $ifconfig_pool_remote_ip
+    fi
+else
+    /usr/local/bin/firewall
+fi

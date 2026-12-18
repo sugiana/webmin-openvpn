@@ -1,0 +1,15 @@
+#!/bin/bash
+# OpenVPN menyediakan file kredensial via $1 jika via-file digunakan,
+# atau membaca environment variable jika via-env digunakan.
+# Membaca username yang dimasukkan klien
+if [ -n "$1" ] && [ -f "$1" ]; then
+    auth_user=$(head -n 1 "$1")
+else
+    auth_user="$username"
+fi
+# Validasi: Common Name sertifikat ($common_name) wajib sama persis dengan username
+if [ -z "$common_name" ] || [ "$common_name" != "$auth_user" ]; then
+    echo "AUTH REJECTED: Certificate CN '$common_name' does not match username '$auth_user'" >&2
+    exit 1
+fi
+exit 0

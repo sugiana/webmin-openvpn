@@ -8,10 +8,6 @@ ORM `SQLAlchemy <https://pypi.org/project/SQLAlchemy/>`_,
 tabel hak akses `Ziggurat-Foundations <https://pypi.org/project/ziggurat-foundations/>`_,
 dan database `PostgreSQL <https://postgresql.org>`_.
 
-**PERHATIAN**
-
-Sebelum menggunakan ini pastikan mengikuti langkah `Pemasangan OpenVPN <pemasangan-openvpn.rst>`_. 
-
 
 Fitur Utama
 -----------
@@ -29,13 +25,67 @@ Fitur Utama
    - Kontrol hak akses berbasis peran (*Role-Based Access Control* / ACL) dengan pemisahan prefix ``/admin`` untuk grup ``admin`` dan root ``/`` untuk grup ``publik``.
 
 
-Panduan Menjalankan Aplikasi
-----------------------------
+Penyesuaian Debian
+------------------
 
-Pasang Postgres::
+Dokumentasi ini sudah dicoba dengan Debian 13. Sesuaikan zona waktu::
 
-    sudo apt install postgresql
+    sudo dpkg-reconfigure tzdata
 
+Tambahkan locale ``id_ID.UTF-8``::
+
+    sudo dpkg-reconfigure locales
+
+Pasang paket yang dibutuhkan::
+
+    sudo apt update
+    sudo apt upgrade
+    sudo apt install openvpn iptables iptables-persistent ipset-persistent postgresql nginx git python3-venv
+
+
+Pemasangan OpenVPN
+------------------
+
+Unduh aplikasi ini::
+
+    git clone https://github.com/sugiana/webmin-openvpn
+
+Siapkan passphrase yaitu password untuk membuat sertifikat, boleh sama dengan
+password SSH. Lalu buat sertifikatnya::
+
+    cd webmin-openvpn
+    sudo sh build-server-cert.sh 10.8.41.0
+
+Segment IP boleh yang lain:
+
+1. Harus berakhiran nol.
+2. Sebaiknya tetap berawalan ``10.8.``, contoh: ``10.8.42.0``
+
+Setelah selesai simpan passphrase tadi di ``/etc/openvpn/server/passphrase.txt``. Pastikan hanya bisa dibaca pemiliknya::
+
+    sudo chmod 600 /etc/openvpn/server/passphrase.txt
+
+File ini akan digunakan oleh aplikasi web saat pembuatan sertifikat client.
+
+Buat file ``/etc/sysctl.d/ip_forward.conf``::
+
+    net.ipv4.ip_forward=1
+
+Ini agar PC dapat diakses dari Internet.
+
+Siapkan direktori untuk script yang akan dijalankan saat VPN client aktif::
+
+    sudo mkdir /etc/openvpn/server/script
+    sudo cp check-auth client-up /etc/openvpn/server/script
+
+
+Pemasangan Aplikasi Web
+-----------------------
+
+Salin script yang digunakan oleh web::
+
+    sudo cp build-client-cert firewall revoke-user /usr/local/bin
+ 
 Buat usernya::
 
     sudo su - postgres
@@ -48,15 +98,11 @@ Buat database::
 
 Buat Python virtual environment::
 
-    sudo apt install python3-venv
     python3 -m venv ~/env
-
-Unduh aplikasi ini::
-
-    git clone https://github.com/sugiana/webmin-openvpn
 
 Pasang::
 
+    cd
     ~/env/bin/pip install webmin-openvpn/
 
 Salin contoh file konfigurasi::
@@ -86,10 +132,9 @@ Buat file ``/etc/systemd/system/webmin-openvpn.service``::
     [Install]
     WantedBy=multi-user.target
 
-Jalankan server::
+Sesuaikan direktorinya. Jalankan server::
 
-    sudo systemctl enable webmin-openvpn.service
-    sudo systemctl start webmin-openvpn.service
+    sudo systemctl enable --now webmin-openvpn.service
 
 Aplikasi akan berjalan di: ``http://localhost:6543``.
 
@@ -104,16 +149,9 @@ Buat file ``/etc/systemd/system/vpn-check.service``::
     [Install]
     WantedBy=multi-user.target
 
-Jalankan pemantau konektivitas client ini::
+Sesuaikan direktorinya. Jalankan pemantau konektivitas client ini::
 
-    sudo systemctl enable vpn-check.service
-    sudo systemctl start vpn-check.service
-
-Salin script penghapus sertifikat::
-
-    sudo cp webmin-openvpn/revoke-user /usr/local/bin/
-
-Script ini digunakan di menu Daftar Pengguna.
+    sudo systemctl enable --now vpn-check.service
 
 
 Pengaturan Nginx
@@ -122,10 +160,6 @@ Pengaturan Nginx
 Aplikasi itu akan diakses oleh Nginx sebagai web server utama. Buatlah sertifikat SSL-nya::
 
     sudo openssl req -x509 -nodes -days 3650 -newkey rsa:2048 -keyout /etc/ssl/private/nginx-selfsigned.key -out /etc/ssl/certs/nginx-selfsigned.crt
-
-Pasang Nginx::
-
-    sudo apt install nginx
 
 Sesuaikan file ``/etc/nginx/sites-available/default`` menjadi::
 
@@ -165,7 +199,8 @@ Sesuaikan file ``/etc/nginx/sites-available/default`` menjadi::
         }
     }
 
-Daftarkan user ``www-data`` ke grup ``sugiana`` agar ia bisa membaca *static files*::
+Sesuaikan direktorinya. Daftarkan user ``www-data`` ke grup user itu agar ia
+bisa membaca *static files*::
 
     sudo adduser www-data sugiana
 
