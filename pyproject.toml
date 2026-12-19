@@ -46,6 +46,8 @@ testing = [
 initialize_webmin_openvpn_db = "webmin_openvpn.scripts.initialize_db:main"
 vpn_check = 'webmin_openvpn.scripts.vpn_check:main'
 qrcode_otp = 'webmin_openvpn.scripts.qrcode_otp:main'
+webmin_openvpn_change_password = "webmin_openvpn.scripts.change_password:main"
+
 
 [project.entry-points."paste.app_factory"]
 main = "webmin_openvpn:main"
