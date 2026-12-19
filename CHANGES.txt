@@ -1,3 +1,7 @@
+1.5.2 2026-12-19
+----------------
+- Dokumentasi yang lebih sederhana karena ada script pembantu
+
 1.5.1 2026-12-15
 ----------------
 - Dokumentasi lengkap di README.rst
